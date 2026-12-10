@@ -1,3 +1,6 @@
+function export_licenses_csv {
+}
+
 # 1. Settings
 $targetDir = "OSS_LICENSES\licenses"
 $outputCsv = "licenses_summary.csv"
