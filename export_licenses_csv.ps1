@@ -1,3 +1,25 @@
+function extract_licenses_from_lines {
+    param (
+        [string[]]$Lines
+    )
+
+    $licenseList = @()
+    foreach ($line in $Lines) {
+        if ($line -match '^\s*License:\s*(.+)$') {
+            $licValue = $matches[1].Trim()
+            if ($licValue -ne "" -and $licenseList -notcontains $licValue) {
+                $licenseList += $licValue
+            }
+        }
+    }
+
+    if ($licenseList.Count -gt 0) {
+        return ($licenseList -join " / ")
+    } else {
+        return "(No 'License:' field found - Free-form text)"
+    }
+}
+
 function get_license_from_dir {
     param (
         [string]$PackageDirPath
@@ -7,16 +29,7 @@ function get_license_from_dir {
 
     if (Test-Path -Path $copyrightPath) {
         $lines = Get-Content -Path $copyrightPath -Encoding UTF8
-        $licenseList = @()
-        foreach ($line in $lines) {
-            if ($line -match '^\s*License:\s*(.+)$') {
-                $licValue = $matches[1].Trim()
-                if ($licValue -ne "" -and $licenseList -notcontains $licValue) {
-                    $licenseList += $licValue
-                }
-            }
-        }
-        return $(if ($licenseList.Count -gt 0) { $licenseList -join " / " } else { "(No 'License:' field found - Free-form text)" })
+        return (extract_licenses_from_lines -Lines $lines)
     } else {
         return "(copyright file not found)"
     }
