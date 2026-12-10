@@ -1,4 +1,43 @@
 function export_licenses_csv {
+    param (
+        [string]$TargetDir = "OSS_LICENSES\licenses",
+        [string]$OutputCsv = "licenses_summary.csv"
+    )
+
+    if (-not (Test-Path -Path $TargetDir)) {
+        throw "Directory not found: $TargetDir"
+    }
+
+    $results = @()
+    $subDirs = Get-ChildItem -Path $TargetDir -Directory
+
+    foreach ($dir in $subDirs) {
+        $pkgName = $dir.Name
+        $copyrightPath = Join-Path -Path $dir.FullName -ChildPath "copyright"
+
+        if (Test-Path -Path $copyrightPath) {
+            $lines = Get-Content -Path $copyrightPath -Encoding UTF8
+            $licenseList = @()
+            foreach ($line in $lines) {
+                if ($line -match '^\s*License:\s*(.+)$') {
+                    $licValue = $matches[1].Trim()
+                    if ($licValue -ne "" -and $licenseList -notcontains $licValue) {
+                        $licenseList += $licValue
+                    }
+                }
+            }
+            $licenseStr = if ($licenseList.Count -gt 0) { $licenseList -join " / " } else { "(No 'License:' field found - Free-form text)" }
+        } else {
+            $licenseStr = "(copyright file not found)"
+        }
+
+        $results += [PSCustomObject]@{
+            PackageName = $pkgName
+            License     = $licenseStr
+        }
+    }
+
+    $results | Export-Csv -Path $OutputCsv -NoTypeInformation -Encoding UTF8
 }
 
 # 1. Settings
