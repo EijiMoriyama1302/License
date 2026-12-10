@@ -1,15 +1,15 @@
 # 1. Settings
 $packages = @("bash", "curl", "openssl")
-$outputFile = "OSS_LICENSES.txt"
+$baseDir = "licenses"
 
 # Construct metadata server URL safely
 $metaHost = "metadata.ftp-master." + "debian.org"
 $metaBaseUrl = "https://" + $metaHost + "/changelogs/main"
 
-# Initialize output file
-"================================================================================" | Out-File -FilePath $outputFile -Encoding utf8
-"THIRD-PARTY SOFTWARE NOTICES AND INFORMATION" | Out-File -FilePath $outputFile -Append -Encoding utf8
-"================================================================================" | Out-File -FilePath $outputFile -Append -Encoding utf8
+# Create base directory if it doesn't exist
+if (-not (Test-Path -Path $baseDir)) {
+    New-Item -ItemType Directory -Path $baseDir | Out-Null
+}
 
 foreach ($pkg in $packages) {
     Write-Host "Fetching: $pkg ..." -NoNewline
@@ -38,15 +38,16 @@ foreach ($pkg in $packages) {
             # Download copyright text
             $copyrightText = (Invoke-WebRequest -Uri $copyrightUrl -UseBasicParsing -ErrorAction Stop).Content
 
-            # Append to output file
-            "" | Out-File -FilePath $outputFile -Append -Encoding utf8
-            "--------------------------------------------------------------------------------" | Out-File -FilePath $outputFile -Append -Encoding utf8
-            "Package: $pkg ($latestFile)" | Out-File -FilePath $outputFile -Append -Encoding utf8
-            "Source URL: $copyrightUrl" | Out-File -FilePath $outputFile -Append -Encoding utf8
-            "--------------------------------------------------------------------------------" | Out-File -FilePath $outputFile -Append -Encoding utf8
-            $copyrightText | Out-File -FilePath $outputFile -Append -Encoding utf8
+            # Create package directory and save copyright file
+            $pkgDir = Join-Path -Path $baseDir -ChildPath $pkg
+            if (-not (Test-Path -Path $pkgDir)) {
+                New-Item -ItemType Directory -Path $pkgDir | Out-Null
+            }
 
-            Write-Host " [OK: $latestFile]" -ForegroundColor Green
+            $outFilePath = Join-Path -Path $pkgDir -ChildPath "copyright"
+            $copyrightText | Out-File -FilePath $outFilePath -Encoding utf8
+
+            Write-Host " [OK -> $outFilePath]" -ForegroundColor Green
         } else {
             Write-Host " [SKIP: No copyright file in directory]" -ForegroundColor Yellow
         }
@@ -58,4 +59,4 @@ foreach ($pkg in $packages) {
     Start-Sleep -Milliseconds 300
 }
 
-Write-Host "`nDone. Saved to $outputFile" -ForegroundColor Cyan
+Write-Host "`nDone. All files saved under '$baseDir' directory." -ForegroundColor Cyan
