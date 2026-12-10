@@ -1,3 +1,17 @@
+function parse_license_line {
+    param (
+        [string]$Line
+    )
+
+    if ($Line -match '^\s*License:\s*(.+)$') {
+        $licValue = $matches[1].Trim()
+        if ($licValue -ne "") {
+            return $licValue
+        }
+    }
+    return $null
+}
+
 function extract_licenses_from_lines {
     param (
         [string[]]$Lines
@@ -5,11 +19,9 @@ function extract_licenses_from_lines {
 
     $licenseList = @()
     foreach ($line in $Lines) {
-        if ($line -match '^\s*License:\s*(.+)$') {
-            $licValue = $matches[1].Trim()
-            if ($licValue -ne "" -and $licenseList -notcontains $licValue) {
-                $licenseList += $licValue
-            }
+        $licValue = parse_license_line -Line $line
+        if ($null -ne $licValue -and $licenseList -notcontains $licValue) {
+            $licenseList += $licValue
         }
     }
 
